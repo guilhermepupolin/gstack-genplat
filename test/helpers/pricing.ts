@@ -18,10 +18,12 @@ export interface ModelPricing {
 }
 
 export const PRICING: Record<string, ModelPricing> = {
-  // Claude (Anthropic)
-  'claude-opus-4-7':    { input_per_mtok: 15.00, output_per_mtok: 75.00, as_of: '2026-04' },
-  'claude-sonnet-4-6':  { input_per_mtok: 3.00,  output_per_mtok: 15.00, as_of: '2026-04' },
-  'claude-haiku-4-5':   { input_per_mtok: 1.00,  output_per_mtok: 5.00,  as_of: '2026-04' },
+  // Claude via iFood GenPlat: cobrança é interna à GenPlat (créditos iFood, não
+  // USD). Reportar os preços públicos da Anthropic aqui distorceria o sumário
+  // de custo dos evals, então as três linhas Claude ficam zeradas.
+  'claude-opus-4-7':    { input_per_mtok: 0, output_per_mtok: 0, as_of: '2026-05' },
+  'claude-sonnet-4-6':  { input_per_mtok: 0, output_per_mtok: 0, as_of: '2026-05' },
+  'claude-haiku-4-5':   { input_per_mtok: 0, output_per_mtok: 0, as_of: '2026-05' },
 
   // OpenAI (GPT + o-series)
   'gpt-5.4':            { input_per_mtok: 2.50,  output_per_mtok: 10.00, as_of: '2026-04' },

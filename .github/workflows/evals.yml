@@ -138,7 +138,19 @@ jobs:
           bun -e "import {chromium} from 'playwright';const b=await chromium.launch({args:['--no-sandbox']});console.log('Chromium OK');await b.close()"
 
       - name: Run ${{ matrix.suite.name }}
+        # iFood GenPlat: rota + auth são feitas pelas envs ANTHROPIC_*. O
+        # @anthropic-ai/sdk e o Agent SDK respeitam ANTHROPIC_BASE_URL nativamente,
+        # então não há mudança de código — só plumbing de secrets aqui.
+        # OPEN QUESTION: REQUESTER_TOKEN é short-lived no setup local. Para CI,
+        # decidir entre service account, token-exchange step, ou deixar o secret
+        # vazio (evals pulam de forma limpa pelo auth check). Conversa com time
+        # GenPlat antes de habilitar evals em produção no CI.
         env:
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          ANTHROPIC_CUSTOM_HEADERS: ${{ secrets.ANTHROPIC_CUSTOM_HEADERS }}
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ secrets.ANTHROPIC_DEFAULT_HAIKU_MODEL }}
+          ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ secrets.ANTHROPIC_DEFAULT_SONNET_MODEL }}
+          ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ secrets.ANTHROPIC_DEFAULT_OPUS_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

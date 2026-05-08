@@ -62,6 +62,35 @@ No vendored files in your repo, no version drift, no manual upgrades. Every Clau
 
 Swap `required` for `optional` if you'd rather nudge teammates than block them.
 
+### iFood GenPlat (internal)
+
+If your Claude Code installation is configured to route through iFood's GenPlat
+(instead of public Anthropic), the setup is transparent to gstack — `claude`,
+`@anthropic-ai/sdk`, and the Agent SDK all respect `ANTHROPIC_BASE_URL`
+natively, so no code change is required. You just need the right env vars in
+your shell when you run evals or skills that hit the LLM.
+
+The iFood onboarding process creates `~/.claude/ifood_auth.sh` which exports:
+
+- `ANTHROPIC_BASE_URL` — GenPlat Anthropic-compatible endpoint
+- `ANTHROPIC_CUSTOM_HEADERS` — iFood tenant/Langfuse headers
+- `ANTHROPIC_DEFAULT_{HAIKU,SONNET,OPUS}_MODEL` — model ID mapping
+- `ANTHROPIC_API_KEY` — `REQUESTER_TOKEN` (short-lived; the script refreshes it)
+
+Source it once per terminal session (or before opening claude) and you're set:
+
+```bash
+. ~/.claude/ifood_auth.sh
+bun run test:evals
+```
+
+For CI: the same vars must be set as GitHub Secrets — see
+`.github/workflows/evals.yml`. Renewing `REQUESTER_TOKEN` automatically inside
+CI is an open question (current local flow is manual refresh). If you don't
+have a long-lived service-account token yet, leaving the secret unset makes
+the eval auth check skip cleanly without breaking the workflow. Talk to your
+iFood platform team.
+
 ### OpenClaw
 
 OpenClaw spawns Claude Code sessions via ACP, so every gstack skill just works

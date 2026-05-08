@@ -25,12 +25,16 @@ export class ClaudeAdapter implements ProviderAdapter {
     if (!resolved) {
       return { ok: false, reason: 'claude CLI not found on PATH. Install from https://claude.ai/download or npm i -g @anthropic-ai/claude-code (or set GSTACK_CLAUDE_BIN)' };
     }
-    // Auth sniff: ~/.claude/.credentials.json OR ANTHROPIC_API_KEY
+    // Auth sniff: ~/.claude/.credentials.json OR ANTHROPIC_API_KEY OR
+    // ANTHROPIC_BASE_URL (iFood GenPlat: o claude/SDK respeitam BASE_URL e
+    // recebem o REQUESTER_TOKEN via ANTHROPIC_API_KEY, mas o BASE_URL sozinho
+    // já indica que o setup GenPlat foi feito).
     const credsPath = path.join(os.homedir(), '.claude', '.credentials.json');
     const hasCreds = fs.existsSync(credsPath);
     const hasKey = !!process.env.ANTHROPIC_API_KEY;
-    if (!hasCreds && !hasKey) {
-      return { ok: false, reason: 'No Claude auth found. Log in via `claude` interactive session, or export ANTHROPIC_API_KEY.' };
+    const hasGenplat = !!process.env.ANTHROPIC_BASE_URL;
+    if (!hasCreds && !hasKey && !hasGenplat) {
+      return { ok: false, reason: 'No Claude auth found. Log in via `claude` interactive session, export ANTHROPIC_API_KEY, or configure ANTHROPIC_BASE_URL (iFood GenPlat).' };
     }
     return { ok: true };
   }

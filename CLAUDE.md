@@ -24,28 +24,41 @@ bun run slop          # full slop-scan report (all files)
 bun run slop:diff     # slop findings in files changed on this branch only
 ```
 
-`test:evals` requires `ANTHROPIC_API_KEY`. Codex E2E tests (`test/codex-e2e.test.ts`)
-use Codex's own auth from `~/.codex/` config — no `OPENAI_API_KEY` env var needed.
+`test:evals` requires auth Anthropic configurada (via GenPlat ou direto). Codex E2E
+tests (`test/codex-e2e.test.ts`) usam a auth própria do Codex em `~/.codex/` — não
+precisam de `OPENAI_API_KEY`.
 
-**Where the keys live on this machine.** Conductor workspaces don't inherit the
-user's interactive shell env, so `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` aren't
-in the default process env. Before running any paid eval / E2E, source them from
-`~/.zshrc` (that's where Garry keeps them):
+**iFood GenPlat: como o auth é roteado nesta máquina.** O `claude` instalado já
+fala com a GenPlat via env vars `ANTHROPIC_*`. O `@anthropic-ai/sdk` e o
+`@anthropic-ai/claude-agent-sdk` respeitam `ANTHROPIC_BASE_URL` nativamente, então
+nada no código do gstack-genplat precisa apontar para a GenPlat — é tudo plumbing
+de env. As variáveis necessárias:
+
+| Variável | Papel |
+|----------|-------|
+| `ANTHROPIC_BASE_URL` | Endpoint Anthropic-compatible da GenPlat |
+| `ANTHROPIC_CUSTOM_HEADERS` | Headers de tenant/observabilidade da iFood (ex.: `X-GenPlat-Langfuse: enabled`) |
+| `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Mapeamento do shortname Haiku para o ID que a GenPlat aceita |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | Idem Sonnet |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL` | Idem Opus |
+| `ANTHROPIC_API_KEY` | `REQUESTER_TOKEN` da iFood (short-lived) |
+
+O `REQUESTER_TOKEN` é renovado por `~/.claude/ifood_auth.sh` — esse script precisa
+ser sourced **antes** de abrir o claude ou rodar evals. Caminho mais simples: rodar
+os comandos do mesmo terminal onde o claude já está aberto (a sessão herda as envs).
+Caminho alternativo (terminal novo / Conductor workspace que não herda shell):
 
 ```bash
-bash -c '
-  eval "$(grep -E "^export (ANTHROPIC_API_KEY|OPENAI_API_KEY)=" ~/.zshrc)"
-  export ANTHROPIC_API_KEY OPENAI_API_KEY
-  EVALS=1 EVALS_TIER=periodic bun test test/skill-e2e-<whatever>.test.ts
-'
+. ~/.claude/ifood_auth.sh
+EVALS=1 EVALS_TIER=periodic bun test test/skill-e2e-<whatever>.test.ts
 ```
 
-Do not echo the key value anywhere (stdout, logs, shell history). The grep+eval
-pattern keeps it in process env only. When passing to a test's Agent SDK, do NOT
-pass `env: {...}` to `runAgentSdkTest` — the SDK's auth pipeline doesn't pick up
-the key the same way when env is supplied as an object (confirmed failure mode).
-Instead, mutate `process.env.ANTHROPIC_API_KEY` ambiently before the call and
-restore in `finally`.
+Não ecoe o valor do token em lugar nenhum (stdout, logs, shell history). O `source`
+do script o mantém só no env do processo. Quando passar para o Agent SDK em um
+teste, NÃO passe `env: {...}` para `runAgentSdkTest` — o pipeline de auth do SDK
+não pega a env quando é fornecida como objeto (modo de falha confirmado). Mute
+`process.env.ANTHROPIC_API_KEY` (e demais `ANTHROPIC_*` se necessário)
+ambientemente antes da chamada e restaure em `finally`.
 E2E tests stream progress in real-time (tool-by-tool via `--output-format stream-json
 --verbose`). Results are persisted to `~/.gstack-dev/evals/` with auto-comparison
 against the previous run.
